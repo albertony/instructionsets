@@ -18,11 +18,10 @@
 
 void show_usage(wchar_t* argv[])
 {
-	wchar_t* exe_name = wcsrchr(argv[0], '\\');
-	if (exe_name)
-		++exe_name;
-	else
-		exe_name = argv[0];
+	wchar_t* exe_name = argv[0];
+	for (wchar_t* p = argv[0]; *p; ++p)
+		if (*p == L'\\' || *p == L'/') // The name starts after the last path separator, which can be a backslash or a forward slash
+			exe_name = p + 1;
 	wprintf(L"\nInstructionSets version %hs\n"
 		"\n"
 		"List instruction sets (semantic groups of instructions) (or instructions)\n"
