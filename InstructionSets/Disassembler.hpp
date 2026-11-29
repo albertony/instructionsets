@@ -13,33 +13,33 @@
 //
 // Helper function to report information about a single instruction set.
 //
-static void disasm_report_instruction_set(std::uint8_t id, const char* name, bool report_cpu_support, bool cpu_supported, bool filter_cpu_supported, bool filter_cpu_unsupported)
+static void disasm_report_instruction_set(std::FILE* out, std::uint8_t id, const char* name, bool report_cpu_support, bool cpu_supported, bool filter_cpu_supported, bool filter_cpu_unsupported)
 {
 	if (report_cpu_support) {
 		if ((!filter_cpu_supported && !filter_cpu_unsupported) || (filter_cpu_supported && filter_cpu_unsupported)) {
 			// Reporting all, and then we must indicate on each of them if supported or not
 			if (name) {
-				wprintf_s(L"%hs %s\n", name, cpu_supported ? L"supported" : L"unsupported");
+				fwprintf_s(out, L"%hs %s\n", name, cpu_supported ? L"supported" : L"unsupported");
 			}
 			else {
-				wprintf_s(L"unknown_group_id_%d %s\n", id, cpu_supported ? L"supported" : L"unsupported");
+				fwprintf_s(out, L"unknown_group_id_%d %s\n", id, cpu_supported ? L"supported" : L"unsupported");
 			}
 		} else if ((cpu_supported && filter_cpu_supported) || (!cpu_supported && filter_cpu_unsupported)) {
 			// Reporting only supported or only unsupported as a plain list
 			if (name) {
-				wprintf_s(L"%hs\n", name);
+				fwprintf_s(out, L"%hs\n", name);
 			}
 			else {
-				wprintf_s(L"unknown_group_id_%d\n", id);
+				fwprintf_s(out, L"unknown_group_id_%d\n", id);
 			}
 		}
 	} else {
 		// Reporting all as a plain list, without indicating support
 		if (name) {
-			wprintf_s(L"%hs\n", name);
+			fwprintf_s(out, L"%hs\n", name);
 		}
 		else {
-			wprintf_s(L"unknown_group_id_%d\n", id);
+			fwprintf_s(out, L"unknown_group_id_%d\n", id);
 		}
 	}
 }
@@ -67,7 +67,7 @@ static void disasm_check_cpu_features(std::FILE* out, bool filter_supported, boo
 		std::uint8_t group_id = cpu_feature_id_to_cs_group_id(i);
 		const char* group_name = cs_group_name(handle, group_id);
 		bool supported = check_cpu_feature_support(i, cpu_features);
-		disasm_report_instruction_set(group_id, group_name, true, supported, filter_supported, filter_unsupported);
+		disasm_report_instruction_set(out, group_id, group_name, true, supported, filter_supported, filter_unsupported);
 	}
 	cs_close(&handle);
 }
@@ -94,46 +94,46 @@ static void disasm_instructions_to_stream(std::FILE* out, std::uint8_t* code, st
 	}
 	for (std::size_t i = 0; i < n_insn; ++i) {
 		if (show_address_and_operands) {
-			wprintf_s(L"0x%" PRIx64 L":\t%hs (%hs)", insn[i].address, insn[i].mnemonic, insn[i].op_str);
+			fwprintf_s(out, L"0x%" PRIx64 L":\t%hs (%hs)", insn[i].address, insn[i].mnemonic, insn[i].op_str);
 			if (show_instruction_sets && insn[i].detail->groups_count > 0) {
 				int counter = 0;
 				for (std::size_t j = 0; j < insn[i].detail->groups_count; ++j) {
 					const char* group_name = cs_group_name(handle, insn[i].detail->groups[j]);
 					if (group_name) {
 						if (counter == 0) {
-							wprintf_s(L": ");
+							fwprintf_s(out, L": ");
 						} else {
-							wprintf_s(L", ");
+							fwprintf_s(out, L", ");
 						}
-						wprintf_s(L"%hs", group_name);
+						fwprintf_s(out, L"%hs", group_name);
 						++counter;
 					}
 				}
 			}
-			wprintf_s(L"\n");
+			fwprintf_s(out, L"\n");
 		}
 		else if (show_instruction_sets) {
-			wprintf_s(L"%hs", insn[i].mnemonic);
+			fwprintf_s(out, L"%hs", insn[i].mnemonic);
 			if (insn[i].detail->groups_count > 0) {
 				int counter = 0;
 				for (std::size_t j = 0; j < insn[i].detail->groups_count; ++j) {
 					const char* group_name = cs_group_name(handle, insn[i].detail->groups[j]);
 					if (group_name) {
 						if (counter == 0) {
-							wprintf_s(L": ");
+							fwprintf_s(out, L": ");
 						}
 						else {
-							wprintf_s(L", ");
+							fwprintf_s(out, L", ");
 						}
-						wprintf_s(L"%hs", group_name);
+						fwprintf_s(out, L"%hs", group_name);
 						++counter;
 					}
 				}
 			}
-			wprintf_s(L"\n");
+			fwprintf_s(out, L"\n");
 		}
 		else {
-			wprintf_s(L"%hs\n", insn[i].mnemonic);
+			fwprintf_s(out, L"%hs\n", insn[i].mnemonic);
 		}
 	}
 	cs_free(insn, n_insn);
@@ -168,9 +168,9 @@ static void disasm_instruction_sets_to_stream(std::FILE* out, std::uint8_t* code
 				if (!groups[group_id]) {
 					const char* group_name = cs_group_name(handle, group_id);
 					bool supported = check_cpu ? check_cs_group_cpu_support(group_id, current_cpu_features) : true;
-					disasm_report_instruction_set(group_id, group_name, check_cpu, supported, filter_cpu_supported, filter_cpu_unsupported);
+					disasm_report_instruction_set(out, group_id, group_name, check_cpu, supported, filter_cpu_supported, filter_cpu_unsupported);
 					// DEBUG: Print name of the instruction that introduced this group:
-					//wprintf_s(L"   %hs\n", insn[i].mnemonic);
+					//fwprintf_s(out, L"   %hs\n", insn[i].mnemonic);
 					groups[group_id] = true;
 				}
 			}
