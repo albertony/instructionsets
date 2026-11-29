@@ -188,14 +188,16 @@ static std::uint64_t get_current_cpu_features()
 	// operating system can access 64-bit instructions and registers.
 	// This tells us we have an x86-64/AMD64 processor, which can run in either
 	// real 64-bit mode (the long mode) or in 32-bit compatibility mode.
+	// All x86 processors can run 32-bit code, so instruction groups X86_GRP_MODE32 and
+	// X86_GRP_NOT64BITMODE are always supported. The latter contains instructions that are
+	// not valid in 64-bit mode, but they are valid in 32-bit mode, also in compatibility mode
+	// on x86-64 processors. In 64-bit code Capstone also reports it for some instructions that
+	// are valid in 64-bit mode (xchg with eax, 16-bit push of immediate, and vmaskmovdqu).
 	bool longMode = (std::uint64_t)((cpu_info[EDX] & 1 << 29) != 0);
-	if (longMode) { // 64-bit x86-64 processors can run applications in 32-bit mode or 64-bit mode
-		cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_MODE32);
+	cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_MODE32);
+	cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_NOT64BITMODE);
+	if (longMode) // Only x86-64 processors can run 64-bit code
 		cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_MODE64);
-	} else { // 32-bit x86 processors can only run applications in 32-bit mode
-		cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_MODE32); // TODO: Regular 32-bit instructions that can run on any x86?
-		cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_NOT64BITMODE); // TODO: Some instructions that can only run on pure 32-bit x86?
-	}
 
 	return cpu_features;
 }
