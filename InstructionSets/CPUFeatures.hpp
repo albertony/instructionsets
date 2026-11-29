@@ -89,11 +89,14 @@ static std::uint64_t get_current_cpu_features()
 	__cpuid(cpu_info, 0);
 	max_function_id = cpu_info[0];
 
-	// Function id 1 contains bitset with flags for main features
+	// Function id 1 contains bitset with flags for main features.
+	// Each function id is checked independently: If the CPU does not have it, all registers are set
+	// to zero, meaning no features, and we continue so that the remaining ones are still checked.
 	int function_id = 1;
-	if (function_id > max_function_id)
-		return cpu_features;
-	__cpuid(cpu_info, function_id);
+	if (function_id <= max_function_id)
+		__cpuid(cpu_info, function_id);
+	else
+		cpu_info[EAX] = cpu_info[EBX] = cpu_info[ECX] = cpu_info[EDX] = 0;
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  5) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_VM);		// ECX bit 5 indicates Virtual Machine eXtensions (Intel VT-x, see extended function id 0x80000001 for AMD-V)
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 25) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AES);		// ECX bit 25 indicates Advanced Encryption Standard
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 28) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX);		// ECX bit 28 indicates Advanced Vector Extensions
@@ -112,9 +115,10 @@ static std::uint64_t get_current_cpu_features()
 
 	// Function id 7 contains bitset with flags for extended features
 	function_id = 7;
-	if (function_id > max_function_id)
-		return cpu_features;
-	__cpuid(cpu_info, function_id);
+	if (function_id <= max_function_id)
+		__cpuid(cpu_info, function_id);
+	else
+		cpu_info[EAX] = cpu_info[EBX] = cpu_info[ECX] = cpu_info[EDX] = 0;
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 19) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_ADX);		// EBX bit 25 indicates Multi-Precision Add-Carry Instruction Extensions (a.k.a. Intel ADX)
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 <<  5) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX2);		// EBX bit 5 indicates Advanced Vector Extensions 2
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 16) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX512);	// EBX bit 16 indicates Advanced Vector Extensions 512-bit Extensions Foundation (AVX-512F, the core extension required by all imiplementations of AVX-512).
@@ -159,12 +163,15 @@ static std::uint64_t get_current_cpu_features()
 	int max_extended_function_id = 0x80000000;
 	__cpuid(cpu_info, 0x80000000);
 	max_extended_function_id = cpu_info[0];
+	if ((max_extended_function_id & 0xFFFF0000) != 0x80000000) // Not a valid extended function id, so the CPU has none (it returned data from a basic function id)
+		max_extended_function_id = 0x80000000;
 
 	// Extended function id 0x80000001 contains bitset with flags for extended processor info and features
 	function_id = 0x80000001;
-	if (function_id > max_extended_function_id)
-		return cpu_features;
-	__cpuid(cpu_info, function_id);
+	if (function_id <= max_extended_function_id)
+		__cpuid(cpu_info, function_id);
+	else
+		cpu_info[EAX] = cpu_info[EBX] = cpu_info[ECX] = cpu_info[EDX] = 0;
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 << 31) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_3DNOW);	// EDX bit 31 indicates 3D Now!
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 16) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_FMA4);		// ECX bit 12 indicates 4 operands fused multiply-add
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  6) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SSE4A);	// ECX bit 6 indicates Streaming SIMD Extensions 4 subset a
