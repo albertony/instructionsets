@@ -39,6 +39,10 @@ InstructionSets[32|64][d].exe filename -instructions|-i [-groups|-g] [-verbose|-
                   instruction name.
 ```
 
+**Note:** Arguments must be given in the order shown above. Arguments in a different order, and
+unknown arguments, are silently ignored, except as the first argument, which is then taken as the
+filename.
+
 Sample usage:
 
 ```text
