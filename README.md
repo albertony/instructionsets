@@ -7,15 +7,16 @@ CPU supports the corresponding feature.
 **Note that this project is created for Windows operating system and x86 architecture CPUs (Intel or AMD)!**
 
 The utility includes the following components:
-* Disassembler
-* CPU feature detection
-* PE file parser
+
+- Disassembler
+- CPU feature detection
+- PE file parser
 
 ## Usage
 
 Usage:
 
-```
+```text
 InstructionSets[32|64][d].exe -help|-h|-?
     Show this help text.
 InstructionSets[32|64][d].exe [-supported|-s]|[-unsupported|-u]
@@ -40,7 +41,7 @@ InstructionSets[32|64][d].exe filename -instructions|-i [-groups|-g] [-verbose|-
 
 Sample usage:
 
-```
+```text
 InstructionSets[32|64][d].exe
     List all instruction sets and if the current CPU supports them.
 InstructionSets[32|64][d].exe -supported
@@ -73,33 +74,35 @@ Example of a powershell expression that uses dumpbin to list name of all instruc
 (`-Pattern '.{39}...` assumes 64-bit executable, for 32-bit executable change to
 `-Pattern '.{29}`):
 
-```
+```powershell
 &"C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Tools\MSVC\14.38.33130\bin\Hostx64\x64\dumpbin.exe" /NOLOGO /DISASM mylibrary.dll | Select-Object -Skip 5 | Select-String -Pattern '.{39}(?<instruction>\b.+?\b)' | % { $_.Matches[0].Groups["instruction"].Value.Trim() } | ? { ![string]::IsNullOrEmpty($_) }
 ```
 
 See:
-* https://docs.microsoft.com/en-us/cpp/build/reference/dumpbin-reference
+
+- <https://docs.microsoft.com/en-us/cpp/build/reference/dumpbin-reference>
 
 ## Disassembler component
 
 The most important part of this utility is the disassembler. It is not written by me,
-but taken from the [Capstone disassembly/disassembler framework](https://github.com/aquynh/capstone)
+but taken from the [Capstone disassembly/disassembler framework](https://github.com/capstone-engine/capstone)
 created by by [Nguyen Anh Quynh](https://github.com/aquynh), developed and maintained by a small community.
 It is a disassembly framework with the target of becoming the ultimate disasm engine for
 binary analysis and reversing in the security community.
 
 I'm including only parts of the source code necessary for my use case. Here is what I do:
-* Download latest version of source code from https://github.com/aquynh/capstone.
-* Extract source files (\*.h;\*.c) and LICENSE.TXT from root folder.
-* Extract folders "arch/X86" and "include/capstone".
-* Extract project file msvc\capstone_static\capstone_static.vcxproj into root folder.
-* Edit file cs.c: Comment out includes of all "arch/" except "arch/X86/X86Module.h".
-* Edit project file capstone_static.vcxproj:
-    * Remove all file references to files in subfolders of "arch", except "arch\X86".
-    * Fix relative paths (remove "..\\..").
-    * Remove all preprocessor definitions with prefix "CAPSTONE_HAS_", except CAPSTONE_HAS_X86.
-    * Remove "..\headers" from additional include directory (leaving only "include").
-    * Specify output and intermediate directory "$(SolutionDir)\obj\$(ProjectName)\$(Platform)\$(Configuration)\".
+
+- Download latest version of source code from <https://github.com/capstone-engine/capstone>.
+- Extract source files (\*.h;\*.c) and LICENSE.TXT from root folder.
+- Extract folders "arch/X86" and "include/capstone".
+- Extract project file msvc\capstone_static\capstone_static.vcxproj into root folder.
+- Edit file cs.c: Comment out includes of all "arch/" except "arch/X86/X86Module.h".
+- Edit project file capstone_static.vcxproj:
+  - Remove all file references to files in subfolders of "arch", except "arch\X86".
+  - Fix relative paths (remove "..\\..").
+  - Remove all preprocessor definitions with prefix "CAPSTONE_HAS_", except CAPSTONE_HAS_X86.
+  - Remove "..\headers" from additional include directory (leaving only "include").
+  - Specify output and intermediate directory "$(SolutionDir)\obj\$(ProjectName)\$(Platform)\$(Configuration)\".
 
 ## CPU feature detection component
 
@@ -114,9 +117,10 @@ as it is based on the `__cpuid` intrinsic supported by Microsoft Visual C++ comp
 Implementation is based on sample source code in the Microsoft Docs article about the __cpuid/__cpuidex
 intrinsic, with information about newer AVX features from Wikipedia article about CPUID, and
 some more details from an Intel article, see:
-* https://docs.microsoft.com/en-us/cpp/intrinsics/cpuid-cpuidex
-* https://en.wikipedia.org/wiki/CPUID
-* https://software.intel.com/sites/default/files/managed/c5/15/architecture-instruction-set-extensions-programming-reference.pdf
+
+- <https://docs.microsoft.com/en-us/cpp/intrinsics/cpuid-cpuidex>
+- <https://en.wikipedia.org/wiki/CPUID>
+- <https://software.intel.com/sites/default/files/managed/c5/15/architecture-instruction-set-extensions-programming-reference.pdf>
 
 See also my project [CPUFeatures](https://github.com/albertony/cpufeatures), where I originally
 explored this functionality.
@@ -132,12 +136,14 @@ file to fetch the binary data where the executable code is contained, which is t
 supplied to the disassembler.
 
 Based on the following sources:
-* https://msdn.microsoft.com/en-us/library/windows/desktop/ms680547
-* https://msdn.microsoft.com/en-us/library/ms809762.aspx
-* https://msdn.microsoft.com/en-us/magazine/bb985992.aspx
+
+- <https://msdn.microsoft.com/en-us/library/windows/desktop/ms680547>
+- <https://msdn.microsoft.com/en-us/library/ms809762.aspx>
+- <https://msdn.microsoft.com/en-us/magazine/bb985992.aspx>
 
 ## License
 
 This is free software under the terms of the MIT license (check the [LICENSE](LICENSE) file for details).
 
-Note that the included [Capstone](https://github.com/aquynh/capstone) source has its own license (check the [Capstone/LICENSE.TXT](Capstone/LICENSE.TXT) file for details).
+Note that the included [Capstone](https://github.com/capstone-engine/capstone) source has its own license
+(check the [Capstone/LICENSE.TXT](Capstone/LICENSE.TXT) file for details).
