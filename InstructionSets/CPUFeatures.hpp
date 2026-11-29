@@ -94,7 +94,7 @@ static std::uint64_t get_current_cpu_features()
 	if (function_id > max_function_id)
 		return cpu_features;
 	__cpuid(cpu_info, function_id);
-	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  5) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_VM);		// ECX bit 5 indicates Virtual Machine eXtensions (Intel VT-x and AMD-V)
+	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  5) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_VM);		// ECX bit 5 indicates Virtual Machine eXtensions (Intel VT-x, see extended function id 0x80000001 for AMD-V)
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 25) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AES);		// ECX bit 25 indicates Advanced Encryption Standard
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 28) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX);		// ECX bit 28 indicates Advanced Vector Extensions
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 << 15) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_CMOV);		// EDX bit 15 indicates Conditional move and FCMOV instructions
@@ -170,6 +170,12 @@ static std::uint64_t get_current_cpu_features()
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  6) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SSE4A);	// ECX bit 6 indicates Streaming SIMD Extensions 4 subset a
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 11) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_XOP);		// ECX bit 11 indicates eXtended Operations
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 21) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_TBM);		// ECX bit 21 indicates Trailing Bit Manipulation
+
+	// Special handling for ECX bit 2 indicating Secure Virtual Machine (AMD-V).
+	// Capstone's group X86_GRP_VM contains the virtualization instructions of both Intel VT-x
+	// and AMD-V, so it is flagged as supported if the CPU supports either of them: Intel VT-x
+	// was checked with function id 1 above, and here we add AMD-V.
+	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  2) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_VM);
 
 	// Special handling for EDX bit 29: It indicates Long mode, which means a 64-bit
 	// operating system can access 64-bit instructions and registers.

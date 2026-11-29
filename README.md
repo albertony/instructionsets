@@ -114,6 +114,14 @@ Note that this code is designed only for the Microsoft Visual C++ compiler and x
 as it is based on the `__cpuid` intrinsic supported by Microsoft Visual C++ compiler
 (which can detect most features from Intel and AMD processors).
 
+**Note:** The instruction set `vm` contains the virtualization instructions of both Intel VT-x and AMD-V,
+so it is reported as supported if the processor reports either VMX (Intel VT-x) or SVM (AMD-V), regardless
+of which of them the instructions in an executable belong to. Also, this only tells what the processor
+reports, not whether hardware virtualization can actually be used. It is still reported as supported
+when virtualization is disabled in the firmware (BIOS/UEFI). And when Hyper-V is running, which is also
+used by for example WSL 2, Windows Sandbox and Memory integrity, Windows itself runs as a guest and the
+hypervisor hides VMX and SVM, so it is reported as not supported even though virtualization works.
+
 Implementation is based on sample source code in the Microsoft Docs article about the __cpuid/__cpuidex
 intrinsic, with information about newer AVX features from Wikipedia article about CPUID, and
 some more details from an Intel article, see:

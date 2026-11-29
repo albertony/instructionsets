@@ -222,5 +222,5 @@ public:
 	~pe_file()
 	{
 		delete[] _code;
-	};
+	}
 };
