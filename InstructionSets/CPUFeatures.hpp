@@ -101,7 +101,7 @@ static std::uint64_t get_current_cpu_features()
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 25) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AES);		// ECX bit 25 indicates Advanced Encryption Standard
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 28) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX);		// ECX bit 28 indicates Advanced Vector Extensions
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 << 15) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_CMOV);		// EDX bit 15 indicates Conditional move and FCMOV instructions
-	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 29) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_F16C);		// ECX bit 15 indicates F16C (half-precision) FP support
+	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 29) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_F16C);		// ECX bit 29 indicates F16C (half-precision) FP support
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 12) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_FMA);		// ECX bit 12 indicates Fused multiply-add (FMA3)
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 << 23) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_MMX);		// EDX bit 23 indicates MMX
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 << 25) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SSE1);		// EDX bit 25 indicates Streaming SIMD Extensions (a.k.a. Katmai New Instructions, KNI)
@@ -119,7 +119,7 @@ static std::uint64_t get_current_cpu_features()
 		__cpuid(cpu_info, function_id);
 	else
 		cpu_info[EAX] = cpu_info[EBX] = cpu_info[ECX] = cpu_info[EDX] = 0;
-	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 19) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_ADX);		// EBX bit 25 indicates Multi-Precision Add-Carry Instruction Extensions (a.k.a. Intel ADX)
+	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 19) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_ADX);		// EBX bit 19 indicates Multi-Precision Add-Carry Instruction Extensions (a.k.a. Intel ADX)
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 <<  5) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX2);		// EBX bit 5 indicates Advanced Vector Extensions 2
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 16) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_AVX512);	// EBX bit 16 indicates Advanced Vector Extensions 512-bit Extensions Foundation (AVX-512F, the core extension required by all imiplementations of AVX-512).
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 <<  3) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_BMI);		// EBX bit 3 indicates Bit Manipulation Instruction Set 1
@@ -129,7 +129,7 @@ static std::uint64_t get_current_cpu_features()
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 11) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_RTM);		// EBX bit 11 indicates Restricted Transactional Memory from Transactional Synchronization Extensions
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 29) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SHA);		// EBX bit 29 indicates Secure Hash Algorithm (a.ka. Intel SHA Extensions)
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 <<  2) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SGX);		// EBX bit 2 indicates Software Guard Extensions
-	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 20) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SMAP);		// EBX bit 2 indicates Supervisor Mode Access Prevention
+	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 20) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SMAP);		// EBX bit 20 indicates Supervisor Mode Access Prevention
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 26) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_PFI);		// EBX bit 26 indicates AVX-512-PF (AVX-512 Prefetch)
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 27) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_ERI);		// EBX bit 27 indicates AVX-512-ER (AVX-512 Exponential and Reciprocal)
 	cpu_features |= (std::uint64_t)((cpu_info[EBX] & 1 << 28) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_CDI);		// EBX bit 28 indicates AVX-512-CD (AVX-512 Conflict Detection)
@@ -173,7 +173,7 @@ static std::uint64_t get_current_cpu_features()
 	else
 		cpu_info[EAX] = cpu_info[EBX] = cpu_info[ECX] = cpu_info[EDX] = 0;
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 << 31) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_3DNOW);	// EDX bit 31 indicates 3D Now!
-	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 16) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_FMA4);		// ECX bit 12 indicates 4 operands fused multiply-add
+	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 16) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_FMA4);		// ECX bit 16 indicates 4 operands fused multiply-add
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  6) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SSE4A);	// ECX bit 6 indicates Streaming SIMD Extensions 4 subset a
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 11) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_XOP);		// ECX bit 11 indicates eXtended Operations
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 21) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_TBM);		// ECX bit 21 indicates Trailing Bit Manipulation
