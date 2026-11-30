@@ -36,7 +36,7 @@ public:
 			throw std::runtime_error("Unable to open file");
 		}
 		// DOS header
-		// The first 2 bytes should be the "magic" value 0x5A4D, which corresponds to the string "MZ" 
+		// The first 2 bytes should be the "magic" value 0x5A4D, which corresponds to the string "MZ"
 		std::uint16_t dos_magic;
 		if (!fstream.read((char*)&dos_magic, 2)) {
 			throw std::runtime_error("File is not a valid Portable Executable (incomplete DOS header)");
@@ -106,14 +106,45 @@ public:
 		_dll = ((characteristics & 0x2000) == 0x2000); // IMAGE_FILE_DLL, in addition to IMAGE_FILE_EXECUTABLE_IMAGE, indicates executable .dll
 
 		// Optional header (required for PE files)
+		// The first 2 bytes is a "magic" number telling the format: PE32 for 32-bit images, or PE32+ for
+		// 64-bit images, where some of the fields are larger.
+		const std::streamoff optional_header_offset = fstream.tellg();
+		std::uint16_t optional_header_magic;
+		if (!fstream.read((char*)&optional_header_magic, 2)) {
+			throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
+		}
+		if (optional_header_magic != 0x10b && optional_header_magic != 0x20b) { // IMAGE_NT_OPTIONAL_HDR32_MAGIC (PE32) or IMAGE_NT_OPTIONAL_HDR64_MAGIC (PE32+)
+			throw std::runtime_error("File is not a valid Portable Executable (unknown optional header format)");
+		}
 		// 16 bytes into the optional header is the address of the entry point (relative to the image base
 		// when the executable file is loaded into memory). This is optional for DLL, and will then be zero.
-		if (!fstream.seekg(16, std::ios_base::cur)) {
+		if (!fstream.seekg(14, std::ios_base::cur)) {
 			throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
 		}
 		std::uint32_t address_entry_point;
 		if (!fstream.read((char*)&address_entry_point, 4)) {
 			throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
+		}
+		// The optional header ends with the data directories, which start 96 bytes into it in PE32 and 112
+		// bytes in PE32+, right after the number of them. Data directory 14 is the CLR runtime header, which
+		// only .NET assemblies have. Their code is mainly .NET intermediate language (IL), which is compiled
+		// to native code at run time, so the code section does not tell which instruction sets will be used.
+		// This is checked before the entry point, since 64-bit .NET assemblies normally don't have one.
+		const std::streamoff data_directories_offset = optional_header_magic == 0x20b ? 112 : 96;
+		if (size_optional_header >= data_directories_offset + 15 * 8) { // Room for data directory 14
+			std::uint32_t num_data_directories;
+			if (!fstream.seekg(optional_header_offset + data_directories_offset - 4, std::ios_base::beg) || !fstream.read((char*)&num_data_directories, 4)) {
+				throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
+			}
+			if (num_data_directories > 14) {
+				std::uint32_t clr_header_address_and_size[2];
+				if (!fstream.seekg(optional_header_offset + data_directories_offset + 14 * 8, std::ios_base::beg) || !fstream.read((char*)clr_header_address_and_size, 8)) {
+					throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
+				}
+				if (clr_header_address_and_size[0] && clr_header_address_and_size[1]) {
+					throw std::runtime_error("File is a .NET assembly, which is not supported (its managed code is compiled to native code at run time)");
+				}
+			}
 		}
 		if (!address_entry_point) {
 			if (_dll) {
@@ -123,7 +154,7 @@ public:
 			}
 		}
 		// By using the known size we can move past the optional header and get to the section table.
-		if (!fstream.seekg(size_optional_header - 20, std::ios_base::cur)) {
+		if (!fstream.seekg(optional_header_offset + size_optional_header, std::ios_base::beg)) {
 			throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
 		}
 
