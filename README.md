@@ -21,7 +21,7 @@ InstructionSets[32|64][d].exe -help|-h|-?
     Show this help text.
 InstructionSets[32|64][d].exe [-supported|-s]|[-unsupported|-u]
     Check features, instruction sets, supported by the current CPU.
-    supported:    Only list instruction sets.
+    supported:    Only list supported instruction sets.
     unsupported:  Only list unsupported sets.
 InstructionSets[32|64][d].exe filename [-cpu|-c] [-supported|-s]|[-unsupported|-u]
     Disassemble executable file and list names of unique instruction sets.
@@ -39,9 +39,9 @@ InstructionSets[32|64][d].exe filename -instructions|-i [-groups|-g] [-verbose|-
                   instruction name.
 ```
 
-**Note:** Arguments must be given in the order shown above. Arguments in a different order, and
-unknown arguments, are silently ignored, except as the first argument, which is then taken as the
-filename.
+**Note:** Options are recognized only in the positions shown above. The first unknown or misplaced
+argument, and all arguments after it, are silently ignored, except that an unrecognized first argument
+is taken as the filename.
 
 Sample usage:
 
