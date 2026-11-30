@@ -118,6 +118,11 @@ Note that this code is designed only for the Microsoft Visual C++ compiler and x
 as it is based on the `__cpuid` intrinsic supported by Microsoft Visual C++ compiler
 (which can detect most features from Intel and AMD processors).
 
+**Note:** The AVX and AVX-512 instruction sets, and the related avx2, fma, fc16 (F16C), fma4 and xop,
+are only reported as supported if the operating system also supports them, by saving the registers
+they use on context switches (checked with the XGETBV instruction), since they can not be used
+otherwise. This is the same as in the default mode of [CPUFeatures](https://github.com/albertony/cpufeatures).
+
 **Note:** The instruction sets reported for an executable are the ones its code contains instructions
 from, which are not necessarily all required to run it: Code can check which features the processor
 supports at run time, and only use instructions that are supported. For example, this utility's own

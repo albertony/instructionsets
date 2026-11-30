@@ -12,7 +12,9 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <intrin.h>
+#include <immintrin.h> // _xgetbv
 #include <Capstone\include\capstone\x86.h> // Using Capstone's enum for grouping of X86 instructions
 
 //
@@ -112,6 +114,7 @@ static std::uint64_t get_current_cpu_features()
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 << 20) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_SSE42);	// ECX bit 20 indicates Streaming SIMD Extensions 4 subset 2
 	cpu_features |= (std::uint64_t)((cpu_info[ECX] & 1 <<  1) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_PCLMUL);	// ECX bit 1 indicates Carry-less Multiplication (CLMUL) support
 	cpu_features |= (std::uint64_t)((cpu_info[EDX] & 1 <<  0) != 0) << cs_group_id_to_cpu_feature_id(X86_GRP_FPU);		// EDX bit 0 indicates Floating-point Unit On-Chip
+	bool osxsave = (cpu_info[ECX] & 1 << 27) != 0; // ECX bit 27 indicates OSXSAVE: The operating system has enabled XSAVE (see special handling of operating system support below)
 
 	// Function id 7 contains bitset with flags for extended features
 	function_id = 7;
@@ -198,6 +201,23 @@ static std::uint64_t get_current_cpu_features()
 	cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_NOT64BITMODE);
 	if (longMode) // Only x86-64 processors can run 64-bit code
 		cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_MODE64);
+
+	// Special handling of operating system support for AVX and AVX-512: Their instructions use registers
+	// that the operating system must have enabled saving of on context switches, or else they fail with
+	// an invalid opcode exception. The extended control register XCR0 tells which registers it saves, and
+	// it can be read with the XGETBV instruction when OSXSAVE is set. All AVX instructions, also those on
+	// 128-bit XMM registers, as well as the related FMA and F16C, and AMD's FMA4 and XOP, require bits 1
+	// and 2 (SSE and AVX state). AVX-512 also requires bits 5, 6 and 7 (opmask, ZMM_Hi256 and Hi16_ZMM
+	// state). This is the same check as in the default mode of CPUFeatures (from libsodium).
+	const std::uint64_t xcr0 = osxsave ? _xgetbv(0) : 0;
+	if ((xcr0 & 0x06) != 0x06) {
+		for (auto group_id : { X86_GRP_AVX, X86_GRP_AVX2, X86_GRP_FMA, X86_GRP_F16C, X86_GRP_FMA4, X86_GRP_XOP })
+			cpu_features &= ~((std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(group_id));
+	}
+	if ((xcr0 & 0xE6) != 0xE6) {
+		for (auto group_id : { X86_GRP_AVX512, X86_GRP_CDI, X86_GRP_ERI, X86_GRP_PFI, X86_GRP_BWI, X86_GRP_DQI, X86_GRP_VLX })
+			cpu_features &= ~((std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(group_id));
+	}
 
 	return cpu_features;
 }
