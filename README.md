@@ -40,8 +40,8 @@ InstructionSets[32|64][d].exe filename -instructions|-i [-groups|-g] [-verbose|-
 ```
 
 **Note:** Options are recognized only in the positions shown above. The first unknown or misplaced
-argument, and all arguments after it, are silently ignored, except that an unrecognized first argument
-is taken as the filename.
+argument, and all arguments after it, are silently ignored. But an unknown or misplaced first argument
+is taken as the filename, or reported as an error if it is an option.
 
 Sample usage:
 

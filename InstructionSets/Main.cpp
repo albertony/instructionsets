@@ -13,11 +13,12 @@
 #include "Version.h"
 #include <cstdint>
 #include <cstdio>
+#include <cwctype>
 #include <exception>
 #include "PEFile.hpp"
 #include "Disassembler.hpp"
 
-void show_usage(wchar_t* argv[])
+static void show_usage(wchar_t* argv[])
 {
 	wchar_t* exe_name = argv[0];
 	for (wchar_t* p = argv[0]; *p; ++p)
@@ -50,7 +51,8 @@ void show_usage(wchar_t* argv[])
 		"\n"
 		"Note: Options are recognized only in the positions shown above. The first\n"
 		"unknown or misplaced argument, and all arguments after it, are silently\n"
-		"ignored, except that an unrecognized first argument is taken as the filename.\n"
+		"ignored. But an unknown or misplaced first argument is taken as the\n"
+		"filename, or reported as an error if it is an option.\n"
 		"\n"
 		"Samples:\n"
 		"%s\n"
@@ -69,21 +71,34 @@ void show_usage(wchar_t* argv[])
 			"\tList all instructions, with address and operands, and their\n\tinstruction sets (groups), from the specified file.\n"
 		, VERSION_STRING, exe_name, exe_name, exe_name, exe_name, exe_name, exe_name, exe_name, exe_name, exe_name, exe_name, exe_name);
 }
-bool is_option(const wchar_t* arg)
+static bool has_option_prefix(const wchar_t* arg)
 {
 	return (arg[0] == L'-' || arg[0] == L'/') && arg[1] != L'\0';
 }
-bool match_option_name(const wchar_t* arg, const wchar_t* option_name)
+static bool match_option_name(const wchar_t* arg, const wchar_t* option_name)
 {
 	return option_name && _wcsicmp(&arg[1], option_name) == 0;
 }
-bool match_option(const wchar_t* arg, const wchar_t* option_full = nullptr, const wchar_t* option_short = nullptr, const wchar_t* option_alternative = nullptr)
+static bool match_option(const wchar_t* arg, const wchar_t* option_full = nullptr, const wchar_t* option_short = nullptr, const wchar_t* option_alternative = nullptr)
 {
-	return is_option(arg) && (match_option_name(arg, option_full) || match_option_name(arg, option_short) || match_option_name(arg, option_alternative));
+	return has_option_prefix(arg) && (match_option_name(arg, option_full) || match_option_name(arg, option_short) || match_option_name(arg, option_alternative));
+}
+static bool looks_like_option(const wchar_t* arg)
+{
+	// Like is_option, but also requires only letters (or the ? of -?) after the - or /, so that a path
+	// starting with a forward slash, such as /dir/file.dll, is not mistaken for an option
+	if (!has_option_prefix(arg))
+		return false;
+	for (const wchar_t* p = arg + 1; *p; ++p) {
+		if (!iswalpha(*p) && *p != L'?')
+			return false;
+	}
+	return true;
 }
 
 int wmain(int argc, wchar_t* argv[])
 {
+	const wchar_t* filename = nullptr; // The file being processed, if any, to include in error messages
 	try
 	{
 		if (argc < 2) {
@@ -102,9 +117,17 @@ int wmain(int argc, wchar_t* argv[])
 			show_usage(argv);
 			return 0;
 		}
+		if (match_option(argv[1], L"instructions", L"i") || match_option(argv[1], L"groups", L"g") || match_option(argv[1], L"verbose", L"v") || match_option(argv[1], L"cpu", L"c")) {
+			fwprintf(stderr, L"ERROR: Missing filename before option %s (see -help)\n", argv[1]);
+			return -1;
+		}
+		if (looks_like_option(argv[1])) {
+			fwprintf(stderr, L"ERROR: Unknown option %s (see -help)\n", argv[1]);
+			return -1;
+		}
 
 		// Parse the specified file as a Windows executable (image) file, also known as Portable Executable (PE).
-		const wchar_t* filename = argv[1];
+		filename = argv[1];
 		pe_file pe(filename);
 		cs_mode mode = pe.is_x86() ? CS_MODE_32 : CS_MODE_64;
 		std::uint8_t* code = pe.get_code();
@@ -146,7 +169,10 @@ int wmain(int argc, wchar_t* argv[])
 	}
 	catch (const std::exception& ex) // All errors, also unexpected ones such as std::bad_alloc
 	{
-		fwprintf(stderr, L"ERROR: %hs\n", ex.what());
+		if (filename)
+			fwprintf(stderr, L"ERROR: %s: %hs\n", filename, ex.what());
+		else
+			fwprintf(stderr, L"ERROR: %hs\n", ex.what());
 		return -1;
 	}
 }
