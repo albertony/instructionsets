@@ -90,7 +90,7 @@ See:
 
 The most important part of this utility is the disassembler. It is not written by me,
 but taken from the [Capstone disassembly/disassembler framework](https://github.com/capstone-engine/capstone)
-created by by [Nguyen Anh Quynh](https://github.com/aquynh), developed and maintained by a small community.
+created by [Nguyen Anh Quynh](https://github.com/aquynh), developed and maintained by a small community.
 It is a disassembly framework with the target of becoming the ultimate disasm engine for
 binary analysis and reversing in the security community.
 
@@ -117,6 +117,15 @@ supports, from the ones reported by the Capstone disassembler - which calls it "
 Note that this code is designed only for the Microsoft Visual C++ compiler and x86 architecture CPUs (Intel or AMD),
 as it is based on the `__cpuid` intrinsic supported by Microsoft Visual C++ compiler
 (which can detect most features from Intel and AMD processors).
+
+**Note:** The instruction sets reported for an executable are the ones its code contains instructions
+from, which are not necessarily all required to run it: Code can check which features the processor
+supports at run time, and only use instructions that are supported. For example, this utility's own
+64-bit executable is reported to use avx and avx2, although it is not compiled for them. These come
+from the C runtime library it is statically linked with, which only uses them on processors that
+support them. So an instruction set reported as unsupported, with option -cpu or -unsupported, means
+that the executable contains instructions the current processor does not support, but it may still
+run fine if it only uses them after checking for support.
 
 **Note:** The instruction set `vm` contains the virtualization instructions of both Intel VT-x and AMD-V,
 so it is reported as supported if the processor reports either VMX (Intel VT-x) or SVM (AMD-V), regardless
