@@ -121,7 +121,7 @@ int wmain(int argc, wchar_t* argv[])
 			else {
 				show_address_and_operands = argc > 3 && match_option(argv[3], L"verbose", L"v");
 			}
-			disasm_instructions_to_stream(stdout, code, code_size, mode, show_instruction_sets, show_address_and_operands);
+			disasm_instructions_to_stream(stdout, code, code_size, pe.get_code_address(), mode, show_instruction_sets, show_address_and_operands);
 		} else {
 			// Report unique instruction sets, what Capstone calls semantic groups
 			bool check_cpu = false;

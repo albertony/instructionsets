@@ -17,6 +17,7 @@ private:
 	bool _dll;
 	std::uint8_t* _code;
 	std::uint32_t _code_size;
+	std::uint64_t _code_address;
 public:
 	bool is_x86() { return !is_x64(); }
 	bool is_x64() { return _x64; }
@@ -24,12 +25,14 @@ public:
 	bool is_exe() { return !is_dll(); }
 	std::uint8_t* get_code() { return _code; }
 	std::uint32_t get_code_size() { return _code_size; }
+	std::uint64_t get_code_address() { return _code_address; } // Virtual address of the code, when the image is loaded at its preferred address (as shown by dumpbin)
 	pe_file(const wchar_t* filename)
 	{
 		_x64 = false;
 		_dll = false;
 		_code = nullptr;
 		_code_size = 0u;
+		_code_address = 0u;
 
 		std::ifstream fstream(filename, std::ios_base::in | std::ios_base::binary);
 		if (!fstream) {
@@ -125,6 +128,21 @@ public:
 		if (!fstream.read((char*)&address_entry_point, 4)) {
 			throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
 		}
+		// The preferred address of the image when loaded into memory (ImageBase), which virtual addresses
+		// are relative to, is 8 bytes at 24 bytes into the optional header in PE32+, and 4 bytes at 28 bytes
+		// into it in PE32.
+		std::uint64_t image_base = 0;
+		if (optional_header_magic == 0x20b) {
+			if (!fstream.seekg(optional_header_offset + 24, std::ios_base::beg) || !fstream.read((char*)&image_base, 8)) {
+				throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
+			}
+		} else {
+			std::uint32_t image_base_32;
+			if (!fstream.seekg(optional_header_offset + 28, std::ios_base::beg) || !fstream.read((char*)&image_base_32, 4)) {
+				throw std::runtime_error("File is not a valid Portable Executable (incomplete optional header)");
+			}
+			image_base = image_base_32;
+		}
 		// The optional header ends with the data directories, which start 96 bytes into it in PE32 and 112
 		// bytes in PE32+, right after the number of them. Data directory 14 is the CLR runtime header, which
 		// only .NET assemblies have. Their code is mainly .NET intermediate language (IL), which is compiled
@@ -205,6 +223,7 @@ public:
 					throw std::runtime_error("File is not a valid Portable Executable (invalid section)");
 				}
 				pointer_to_code = pointer_to_raw_data; // This is a file pointer to the beginning of the executable code
+				_code_address = image_base + section_virtual_address; // This is the virtual address of the beginning of the executable code
 				pointer_to_entry_point = address_entry_point - section_virtual_address + pointer_to_raw_data; // This is file pointer to the entry point, which may be at the beginning of the executable code or later
 				if (size_of_raw_data < section_virtual_size) {
 					size_of_code = size_of_raw_data; // Section is zero padded, so limit the size according to the raw data size - even though it is rounded up.

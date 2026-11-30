@@ -74,9 +74,10 @@ static void disasm_check_cpu_features(std::FILE* out, bool filter_supported, boo
 
 //
 // Disassembling a byte buffer with code, write name of all instructions to the supplied
-// stream handle, throw exception if error.
+// stream handle, throw exception if error. The address is the virtual address of the code,
+// used for the addresses of the instructions and the targets of relative jumps and calls.
 //
-static void disasm_instructions_to_stream(std::FILE* out, const std::uint8_t* code, std::size_t code_size, cs_mode mode, bool show_instruction_sets, bool show_address_and_operands)
+static void disasm_instructions_to_stream(std::FILE* out, const std::uint8_t* code, std::size_t code_size, std::uint64_t address, cs_mode mode, bool show_instruction_sets, bool show_address_and_operands)
 {
 	csh handle;
 	if (cs_open(CS_ARCH_X86, mode, &handle) != CS_ERR_OK) {
@@ -94,7 +95,6 @@ static void disasm_instructions_to_stream(std::FILE* out, const std::uint8_t* co
 		cs_close(&handle);
 		throw std::runtime_error("Allocating memory for the disassembler failed");
 	}
-	std::uint64_t address = 0;
 	std::size_t n_insn = 0;
 	while (cs_disasm_iter(handle, &code, &code_size, &address, insn)) { // Advances code, code_size and address past the instruction
 		++n_insn;
