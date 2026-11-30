@@ -141,19 +141,19 @@ static std::uint64_t get_current_cpu_features()
 	// AVX-512 includes instructions that can operate on 512-bit registers, but the
 	// Vector Length Extensions (VLE) is a feature, categorized as an orthogonal feature,
 	// that lets applications use most of the same instructions on shorter vector lengths.
-	// Capstone adds additional group ids X86_GRP_VLX or X86_GRP_NOVLX to indicate this, and
-	// seems to use them as following: Instructions in group X86_GRP_VLX are also in either group
-	// X86_GRP_BWI (AVX-512-BW) or X86_GRP_AVX512 (AVX-512F), while instructions in group
-	// X86_GRP_NOVLX are also in group X86_GRP_AVX.
-	// Here we simply check the AVX-512-VL feature of the CPU, and if set then flag the
-	// X86_GRP_VLX instruction group as supported, else flag the X86_GRP_NOVLX instruction group
-	// as supported (which should work out fine due to the logic described above, without
-	// checking if AVX or AVX-512 features are supported).
-	// Updated for Capstone version 4.0.2, where running the application checking its own binary
-	// reports instruction group novlx being used, together with avx and avx2 (but not avx512),
-	// while previous version did not report novlx in this case!
+	// Capstone has groups X86_GRP_VLX and X86_GRP_NOVLX related to this. Instructions in group
+	// X86_GRP_VLX are AVX-512 instructions on 128-bit and 256-bit vectors, which require AVX-512-VL,
+	// and most of them are also in the group of the AVX-512 subset they belong to, such as
+	// X86_GRP_AVX512 (AVX-512F) or X86_GRP_BWI (AVX-512-BW). Instructions in group X86_GRP_NOVLX
+	// are regular (VEX encoded) AVX and AVX2 instructions. That group comes from a code generation
+	// condition in LLVM, which Capstone is based on, not from a CPU requirement: The instructions
+	// run fine on processors with AVX-512-VL too, and they are also in group X86_GRP_AVX or
+	// X86_GRP_AVX2, which tells what they require. So X86_GRP_VLX requires AVX-512-VL, while
+	// X86_GRP_NOVLX is always supported.
 	bool vlxMode = (std::uint64_t)((cpu_info[EBX] & 1 << 31) != 0);
-	cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(vlxMode ? X86_GRP_VLX : X86_GRP_NOVLX);
+	if (vlxMode)
+		cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_VLX);
+	cpu_features |= (std::uint64_t)(1) << cs_group_id_to_cpu_feature_id(X86_GRP_NOVLX);
 
 	// Extended functions
 	// These are in a separate id sequence above above INT32_MAX (2147483647), so represented in a singed 
