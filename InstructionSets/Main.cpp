@@ -13,6 +13,7 @@
 #include "Version.h"
 #include <cstdint>
 #include <cstdio>
+#include <exception>
 #include "PEFile.hpp"
 #include "Disassembler.hpp"
 
@@ -83,24 +84,25 @@ bool match_option(const wchar_t* arg, const wchar_t* option_full = nullptr, cons
 
 int wmain(int argc, wchar_t* argv[])
 {
-	if (argc < 2) {
-		disasm_check_cpu_features(stdout, false, false);
-		return 0;
-	}
-	if (match_option(argv[1], L"supported", L"s")) {
-		disasm_check_cpu_features(stdout, true, false);
-		return 0;
-	}
-	if (match_option(argv[1], L"unsupported", L"u")) {
-		disasm_check_cpu_features(stdout, false, true);
-		return 0;
-	}
-	if (match_option(argv[1], L"help", L"h", L"?")) {
-		show_usage(argv);
-		return 0;
-	}
 	try
 	{
+		if (argc < 2) {
+			disasm_check_cpu_features(stdout, false, false);
+			return 0;
+		}
+		if (match_option(argv[1], L"supported", L"s")) {
+			disasm_check_cpu_features(stdout, true, false);
+			return 0;
+		}
+		if (match_option(argv[1], L"unsupported", L"u")) {
+			disasm_check_cpu_features(stdout, false, true);
+			return 0;
+		}
+		if (match_option(argv[1], L"help", L"h", L"?")) {
+			show_usage(argv);
+			return 0;
+		}
+
 		// Parse the specified file as a Windows executable (image) file, also known as Portable Executable (PE).
 		const wchar_t* filename = argv[1];
 		pe_file pe(filename);
@@ -142,9 +144,9 @@ int wmain(int argc, wchar_t* argv[])
 		}
 		return 0;
 	}
-	catch (std::runtime_error& er)
+	catch (const std::exception& ex) // All errors, also unexpected ones such as std::bad_alloc
 	{
-		wprintf(L"ERROR: %hs", er.what());
+		fwprintf(stderr, L"ERROR: %hs\n", ex.what());
 		return -1;
 	}
 }

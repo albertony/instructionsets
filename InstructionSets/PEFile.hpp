@@ -195,6 +195,15 @@ public:
 		if (!size_of_code) {
 			throw std::runtime_error("File is not a valid Portable Executable (code section is empty)");
 		}
+		// Verify that the code is within the file before allocating memory for it, since the size
+		// comes from the section header, where a corrupt file can specify up to 4 GB.
+		if (!fstream.seekg(0, std::ios_base::end)) {
+			throw std::runtime_error("Reading executable code from file failed");
+		}
+		const std::streamoff file_size = fstream.tellg();
+		if (file_size < 0 || static_cast<std::uint64_t>(pointer_to_code) + size_of_code > static_cast<std::uint64_t>(file_size)) {
+			throw std::runtime_error("File is not a valid Portable Executable (code section extends beyond end of file)");
+		}
 		// Now move to the location where executable code begins
 		if (!fstream.seekg(pointer_to_code, std::ios_base::beg)) {
 			throw std::runtime_error("File is not a valid Portable Executable (invalid code section)");
