@@ -232,4 +232,7 @@ public:
 	{
 		delete[] _code;
 	}
+	// Not copyable, since it owns the code buffer, which a copy would delete a second time
+	pe_file(const pe_file&) = delete;
+	pe_file& operator=(const pe_file&) = delete;
 };
