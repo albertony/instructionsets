@@ -156,6 +156,12 @@ when user specifies path to an executable file as argument, then it parses the P
 file to fetch the binary data where the executable code is contained, which is then
 supplied to the disassembler.
 
+**Note:** Only the section containing the entry point is disassembled. Linkers normally put all the
+code into one section, the .text section, but an executable file can also have code in other
+sections, and instruction sets used only there are then not reported. Kernel drivers, for example,
+often have code in sections such as INIT and PAGE. And since the code section is found from the
+entry point, a DLL without one is reported as a resource-only DLL, even if it contains code.
+
 Based on the following sources:
 
 - <https://msdn.microsoft.com/en-us/library/windows/desktop/ms680547>
