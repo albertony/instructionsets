@@ -97,7 +97,7 @@ binary analysis and reversing in the security community.
 I'm including only parts of the source code necessary for my use case. Here is what I do:
 
 - Download latest version of source code from <https://github.com/capstone-engine/capstone>.
-- Extract source files (\*.h;\*.c) and LICENSE.TXT from root folder.
+- Extract source files (\*.h;\*.c), LICENSE.TXT and LICENSE_LLVM.TXT from root folder.
 - Extract folders "arch/X86" and "include/capstone".
 - Extract project file msvc\capstone_static\capstone_static.vcxproj into root folder.
 - Edit file cs.c: Comment out includes of all "arch/" except "arch/X86/X86Module.h".
@@ -177,5 +177,7 @@ Based on the following sources:
 
 This is free software under the terms of the MIT license (check the [LICENSE](LICENSE) file for details).
 
-Note that the included [Capstone](https://github.com/capstone-engine/capstone) source has its own license
-(check the [Capstone/LICENSE.TXT](Capstone/LICENSE.TXT) file for details).
+Note that the included [Capstone](https://github.com/capstone-engine/capstone) source has its own licenses:
+The BSD 3-clause license of Capstone (check the [Capstone/LICENSE.TXT](Capstone/LICENSE.TXT) file for details),
+and the University of Illinois/NCSA license of LLVM for the parts derived from it (check the
+[Capstone/LICENSE_LLVM.TXT](Capstone/LICENSE_LLVM.TXT) file for details).
