@@ -1,22 +1,25 @@
-// Version numbers, used in resource file and in source.
+#pragma once
 
+// Version-specific constants manually updated with new releases
+#define VERSION_MAJOR 0
+#define VERSION_MINOR 2
+#define VERSION_PATCH 0
+#define VERSION_BUILD 0
+#define VERSION_COPYRIGHT_YEAR_STRING "2026"
+
+// Static and derived constants
+#define VERSION_COPYRIGHT "Copyright \xA9 " VERSION_COPYRIGHT_YEAR_STRING " Albertony"
 #ifdef _WIN64
 #define VERSION_PLATFORM_STRING "x64"
 #else
 #define VERSION_PLATFORM_STRING "x86"
 #endif
-
-#if _DEBUG
+#ifdef _DEBUG
 #define VERSION_CONFIGURATION_STRING "Debug"
 #else
 #define VERSION_CONFIGURATION_STRING "Release"
 #endif
-
-#define VERSION_MAJOR 0
-#define VERSION_MINOR 2
-#define VERSION_PATCH 0
-#define VERSION_BUILD 0
-#define VERSION_STRING "0.2.0 (" VERSION_PLATFORM_STRING " " VERSION_CONFIGURATION_STRING ")"
-#define VERSION_PRODUCT_STRING "0.2.0 (" VERSION_PLATFORM_STRING " " VERSION_CONFIGURATION_STRING ")"
-
-#define VERSION_COPYRIGHT "Copyright \xA9 2026 Albertony"
+#define STRINGIZE_ARG(x) #x
+#define STRINGIZE(x) STRINGIZE_ARG(x)
+#define VERSION_STRING STRINGIZE(VERSION_MAJOR) "." STRINGIZE(VERSION_MINOR) "." STRINGIZE(VERSION_PATCH) " (" VERSION_PLATFORM_STRING " " VERSION_CONFIGURATION_STRING ")"
+#define VERSION_PRODUCT_STRING VERSION_STRING
